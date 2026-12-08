@@ -1,45 +1,58 @@
-# Retail-Sales-ETL-Pipeline
-An end-to-end data pipeline project processing retail sales data, with analysis in SQL and a final dashboard in Power BI.
+# Retail sales ETL: Python → PostgreSQL → Power BI
 
+An end-to-end pipeline that takes **1.07 million raw transactions** from a UK online retailer, cleans them in Python, loads them into **PostgreSQL**, answers business questions in **SQL** and presents the results in a **Power BI** dashboard.
 
-# Retail Sales ETL and Insights Pipeline
+![Power BI dashboard: revenue over time, best-selling products and highest-value customers](Outputs/powerbi-dashboard.png)
 
-### Project Overview
+## Business questions
 
-This project demonstrates an end-to-end data engineering pipeline built to process, analyze, and visualize over 1 million retail sales transactions. The goal was to extract raw data, transform it into a clean and usable format, load it into a relational database, and then generate key business insights through SQL queries and an interactive Power BI dashboard.
+1. Which products sell the most units?
+2. How does revenue move over time?
+3. Who are the highest-value customers, and how concentrated is revenue?
 
-### Tools and Technologies
+## Pipeline
 
-* **Data Extraction & Transformation (ETL):** Python (Pandas)
-* **Database:** PostgreSQL
-* **Data Analysis:** SQL
-* **Data Visualization:** Power BI
+```
+online_retail_II.xlsx ──► Python (pandas) ──► PostgreSQL ──► SQL analysis ──► Power BI
+   2 sheets, 1.07M rows      clean + enrich       transactions     sql/analysis_     dashboard
+                                                   table           queries.sql
+```
 
-### Project Workflow
+| Step | What happens | Result |
+|---|---|---|
+| **Extract** | Read both yearly sheets (2009–10, 2010–11) and combine | 1,067,371 rows |
+| **Transform** | Drop rows without a customer ID; fix data types; remove 18,744 cancelled orders (`C` invoices) and non-positive quantities; add `total_price = quantity × price`; standardise column names | **805,620 clean rows** |
+| **Load** | Write to a PostgreSQL `transactions` table with SQLAlchemy | queryable in pgAdmin / Power BI |
+| **Analyse** | SQL: top products by units, revenue by month, top customers by spend | `sql/analysis_queries.sql` |
+| **Visualise** | Power BI connected live to PostgreSQL | `Outputs/powerbi-dashboard.pdf` |
 
-1.  **Data Extraction:** The raw data, consisting of two years of transactions in an Excel file, was extracted into a Pandas DataFrame.
-2.  **Data Transformation:** The data was cleaned and preprocessed using Python. Key steps included:
-    * Combining data from two separate sheets.
-    * Standardizing column names.
-    * Handling missing values.
-    * Removing canceled orders and invalid entries.
-    * Creating a `total_price` column for analysis.
-3.  **Data Loading:** The cleaned data was loaded into a PostgreSQL database table named `transactions`.
-4.  **Data Analysis:** SQL queries were run in pgAdmin to answer key business questions.
-5.  **Visualization:** Power BI was connected to the PostgreSQL database to create an interactive dashboard presenting the findings.
+## Findings
 
-### Key Insights from SQL Analysis
+- **£17.7M** of revenue across Dec 2009 – Dec 2011 after cleaning.
+- **Best sellers are cheap, high-volume gift and party lines:** "World War 2 gliders" (≈109k units) and the "White hanging heart T-light holder" (≈94k units) lead the ranking.
+- **Revenue is concentrated in a few wholesale-style buyers:** the top customer alone spent **£609k** (≈3.4% of all revenue), and each of the top 12 spent over £120k. That's typical of a business that sells to retailers as well as consumers, and it's a key-account risk worth monitoring.
 
-* **Best-Selling Products:** The top 10 products by quantity sold were identified, showing which items are most popular. (You can list one or two examples here).
-* **Monthly Sales Trends:** Sales revenue was calculated for each month, revealing seasonal patterns and overall business growth.
-* **High-Value Customers:** The top 10 customers by total spending were identified, highlighting the most valuable customer segment.
+## Tech stack
 
+Python (pandas, SQLAlchemy, psycopg2) · PostgreSQL · SQL · Power BI · Jupyter
 
-### How to Run This Project
+## Run it
 
-1.  **Prerequisites:** Python 3.x, PostgreSQL, Power BI Desktop.
-2.  **Clone the repository:** `git clone https://github.com/YourUsername/Retail-Sales-ETL-Pipeline.git`
-3.  **Install Python libraries:** `pip install pandas sqlalchemy psycopg2-binary`
-4.  **Set up the database:** Create a PostgreSQL database named `retail_sales`.
-5.  **Run the ETL script:** Update the `db_password` in `etl_script.py` and run it: `python etl_script.py`. This will load the data into PostgreSQL.
-6.  **Analyze and Visualize:** Use the `.sql` files in the `sql_queries` folder for analysis or connect Power BI to the `retail_sales` database.
+1. **Get the data:** download *Online Retail II* from the [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/502/online+retail+ii) and save it as `online_retail_II.xlsx` in the repo folder.
+2. **Create the database:** in PostgreSQL, `CREATE DATABASE retail_sales;`
+3. **Install and run:**
+   ```bash
+   pip install -r requirements.txt
+   set PGPASSWORD=your_postgres_password      # macOS/Linux: export PGPASSWORD=...
+   jupyter notebook etl_pipeline.ipynb
+   ```
+4. **Analyse:** run `sql/analysis_queries.sql` in pgAdmin, or connect Power BI to the `retail_sales` database.
+
+## Files
+
+```
+etl_pipeline.ipynb           extract → transform → load
+sql/analysis_queries.sql     business questions in SQL
+Outputs/powerbi-dashboard.*  dashboard (PNG and PDF)
+requirements.txt
+```
